@@ -56,7 +56,18 @@ class Decoder(nn.Module):
         #           of context vector and input                                     #
         # NOTE: Use nn.RNN and nn.LSTM instead of the naive implementation          #
         #############################################################################
-
+        self.embedding = nn.Embedding(output_size, emb_size)
+        
+        if model_type == "RNN":
+            self.recurrent == nn.RNN(emb_size, decoder_hidden_size, batch_first=True, dropout=0.0)
+        else:
+            self.recurrent == nn.LSTM(emb_size, decoder_hidden_size, batch_first=True, dropout=0.0)
+        self.linear = nn.Linear(decoder_hidden_size, output_size)
+        self.softmax = nn.LogSoftmax()
+        self.dropout = nn.Dropout(dropout)
+        
+        if attention:
+            self.linear == nn.Linear(encoder_hidden_size + emb_size, emb_size)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -85,7 +96,16 @@ class Decoder(nn.Module):
         # some other similar function for your implementation.                      #
         #############################################################################
 
-        attention_prob = None   #remove this line when you start implementing your code
+        q = hidden.squeeze(0) if hidden.dim() == 2 else hidden
+        K = encoder_outputs
+        eps = 1e-8
+        q_norm = q / (q.norm(p=2, dim=1, keepdim=True) + eps)
+        K_norm = K / (k.NORM(p=2, dim=2, keepdim=True) + eps)
+        
+        cos_sim = torch.bmm(q_norm.unsequeeze(1), keys_norm.transpose(0,1))
+        
+        attention_prob = torch.softmax(cos_sim, dim=2)
+        
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -125,7 +145,22 @@ class Decoder(nn.Module):
         #       containing both the hidden state and the cell state of the LSTM.    #
         #############################################################################
 
-        output, hidden = None, None     #remove this line when you start implementing your code
+        embedded = self.dropout(self.embedding(input))
+        if self.attention and encoder_outputs is not None:
+            
+            if self.model_type == "LSTM":
+                query = hidden[0] 
+            else:
+                hidden
+            attention_weight = self.compute_attention(query, encoder_outputs)
+            cont = torch.bmm(attention_weight, encoder_outputs)
+            comb = torch.cat((cont, embedded), dim=2)
+            rnn_input = self.attention_linear(comb)
+        else:
+            rnn_input = embedded
+        output, hidden = self.rnn(rnn_input, hidden)
+        output = self.log_softmax(self.fc(output.sequeeze(2)))
+            
 
         #############################################################################
         #                              END OF YOUR CODE                             #

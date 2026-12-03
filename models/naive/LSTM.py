@@ -57,12 +57,31 @@ class LSTM(nn.Module):
         ################################################################################
 
         # i_t: input gate
+        self.W_ai = nn.Parameter(torch.Tensor(input_size, hidden_size))
+        self.b_ai = nn.Parameter(torch.Tensor(hidden_size))
+        self.W_bi = nn.Parameter(torch.Tensor(hidden_size, hidden_size))
+        self.b_bi = nn.Parameter(torch.Tensor(hidden_size))
 
         # f_t: the forget gate
+        self.W_af = nn.Parameter(torch.Tensor(input_size, hidden_size))
+        self.b_af = nn.Parameter(torch.Tensor(hidden_size))
+        self.W_bf = nn.Parameter(torch.Tensor(hidden_size, hidden_size))
+        self.b_bf = nn.Parameter(torch.Tensor(hidden_size))
 
         # g_t: the cell gate
+        self.W_ag = nn.Parameter(torch.Tensor(input_size, hidden_size))
+        self.b_ag = nn.Parameter(torch.Tensor(hidden_size))
+        self.W_bg = nn.Parameter(torch.Tensor(hidden_size, hidden_size))
+        self.b_bg = nn.Parameter(torch.Tensor(hidden_size))
 
         # o_t: the output gate
+        self.W_ao = nn.Parameter(torch.Tensor(input_size, hidden_size))
+        self.b_ao = nn.Parameter(torch.Tensor(hidden_size))
+        self.W_bo = nn.Parameter(torch.Tensor(hidden_size, hidden_size))
+        self.b_bo = nn.Parameter(torch.Tensor(hidden_size))
+        
+        self.sigmoid = nn.Sigmoid()
+        self.tanh = nn.Tanh()
 
         ################################################################################
         #                              END OF YOUR CODE                                #
@@ -87,7 +106,21 @@ class LSTM(nn.Module):
         #   h_t and c_t should be initialized to zeros.                                #
         #   Note that this time you are also iterating over all of the time steps.     #
         ################################################################################
-        h_t, c_t = None, None  #remove this line when you start implementing your code
+        batch_size, seq_len, _ = x.shape
+        h_t = torch.zeros(batch_size, self.hidden_size, device=x.device )
+        c_t = torch.zeros(batch_size, self.hidden_size, device=x.device )
+        
+        for t in range(seq_len):
+            x_t = x[:, t, :]
+            i_t = self.sigmoid(torch.matmul(x_t,self.W_ai) + self.b_ai + torch.matmul(h_t,self.W_bi) + self.b_bi)
+            f_t = self.sigmoid(torch.matmul(x_t,self.W_af) + self.b_af + torch.matmul(h_t,self.W_bf) + self.b_bf)
+            g_t = self.tanh(torch.matmul(x_t,self.W_ag) + self.b_ag + torch.matmul(h_t,self.W_bg) + self.b_bg)
+            o_t = self.sigmoid(torch.matmul(x_t,self.W_ao) + self.b_ao + torch.matmul(h_t,self.W_bo) + self.b_bo)
+            
+            c_t = f_t * c_t + i_t * g_t
+            h_t = o_t * self.tanh(c_t)
+        
+        
         ################################################################################
         #                              END OF YOUR CODE                                #
         ################################################################################

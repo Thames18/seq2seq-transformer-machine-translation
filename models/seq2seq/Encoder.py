@@ -58,7 +58,18 @@ class Encoder(nn.Module):
         #                                                                           #
         # NOTE: Use nn.RNN and nn.LSTM instead of the naive implementation          #
         #############################################################################
-
+        self.embedding = nn.Embedding(input_size, emb_size)
+        if model_type == "RNN":
+            self.recurrent = nn.RNN(emb_size, encoder_hidden_size)
+        else:
+            self.recurrent = nn.LSTM(emb_size, encoder_hidden_size)
+        
+        self.linear1 = nn.Linear(encoder_hidden_size, encoder_hidden_size)
+        self.relu = nn.ReLU()
+        self.linear2 = nn.Linear(encoder_hidden_size, decoder_hidden_size) 
+        self.dropout = nn.Dropout(dropout)
+            
+        
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -87,8 +98,16 @@ class Encoder(nn.Module):
         #       containing both the hidden state and the cell state of the LSTM.    #
         #############################################################################
 
-        output, hidden = None, None     #remove this line when you start implementing your code
-
+        embed = self.dropout(self.embedding(input))
+        output, hidden = self.recurrent(embed)
+        
+        if self.model_type == "LSTM":
+            h,c = hidden
+            h = torch.tanh(self.linear2(self.relu(self.linear1(h))))
+            hidden = h,c
+        else:
+            hidden = torch.tanh(self.linear2(self.relu(self.linear1(hidden))))
+        
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################

@@ -44,7 +44,8 @@ class Seq2Seq(nn.Module):
         #    that the models are on the same device (CPU/GPU). This should take no  #
         #    more than 2 lines of code.                                             #
         #############################################################################
-
+        self.encoder = encoder.to(device)
+        self.decoder = decoder.to(device)
         #############################################################################
         #                              END OF YOUR CODE                             #
         #############################################################################
@@ -74,8 +75,15 @@ class Seq2Seq(nn.Module):
         #          input at the next time step.                                     #
         #############################################################################
 
-        outputs = None      #remove this line when you start implementing your code
         # initially set outputs as a tensor of zeros with dimensions (batch_size, seq_len, decoder_output_size)
+        outputs = torch.zeros(batch_size, seq_len, self.decoder.output_size).to(self.device)
+        encoder_outputs, hidden = self.encoder()
+        input = source[:, 0].sequeeze(1)
+        for t in range(1, seq_len):
+            output, hidden = self.decoder(input, hidden, encoder_outputs)
+            outputs[:, t, :] = output
+            input = output.argmax(dim=1).unseqeeze(1)
+        
 
         #############################################################################
         #                              END OF YOUR CODE                             #

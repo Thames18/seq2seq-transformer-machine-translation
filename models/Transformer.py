@@ -71,8 +71,8 @@ class TransformerTranslator(nn.Module):
         # You will need to use the max_length parameter above.                       #
         # Don’t worry about sine/cosine encodings- use positional encodings.         #
         ##############################################################################
-        self.embeddingL = None      #initialize word embedding layer
-        self.posembeddingL = None   #initialize positional embedding layer
+        self.embeddingL = nn.Embedding(self.input_size, self.hidden_dim)      #initialize word embedding layer
+        self.posembeddingL = nn.Embedding(self.max_length, self.hidden_dim   #initialize positional embedding layer
 
         ##############################################################################
         #                               END OF YOUR CODE                             #
